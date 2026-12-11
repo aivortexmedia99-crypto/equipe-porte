@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14181d">
+<title>Équipe Porte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#14181d; --s1:#1b2128; --s2:#232a33; --s3:#2d3540; --line:#333c48;
+  --txt:#e6e8eb; --mut:#8d97a5; --acc:#f2a516; --acc-ink:#1d1606;
+  --ok:#3fb27f; --wip:#f2a516; --todo:#3a434f; --bad:#e5604d;
+  --r:14px; --tap:48px;
+  --ft:"Barlow Condensed",system-ui,sans-serif; --fb:"Barlow",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font:16px/1.45 var(--fb);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hidden{display:none!important}
+h1,h2,h3{font-family:var(--ft);letter-spacing:.01em;line-height:1.05}
+h1{font-size:2.6rem}
+h2{font-size:1.9rem}
+h3{font-size:1.25rem}
+.mut{color:var(--mut)}
+.small{font-size:.85rem}
+
+/* Barre du haut */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 20px;padding-top:max(14px,env(safe-area-inset-top));background:rgba(20,24,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;flex:none}
+.logo svg{width:20px;height:20px}
+.top .t{font-family:var(--ft);font-size:1.45rem;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){#meName{display:none}}
+.who{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.badge{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:99px;background:var(--s3);color:var(--mut)}
+.badge.chef{background:var(--acc);color:var(--acc-ink)}
+
+main{max-width:760px;margin:0 auto;padding:24px 20px 120px}
+
+/* Navigation */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:center;background:rgba(27,33,40,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav-in{display:flex;width:100%;max-width:760px}
+.nav button{flex:1;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.74rem;font-weight:600;color:var(--mut);position:relative;transition:color .2s}
+.nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--acc)}
+.nav button:hover{color:var(--txt)}
+.dot{position:absolute;top:9px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:.7rem;display:grid;place-items:center}
+
+/* Éléments communs */
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:20px;transition:border-color .2s,transform .2s}
+button.card{width:100%;text-align:left}
+button.card:hover{border-color:var(--acc)}
+button.card:active{transform:scale(.99)}
+.btn{white-space:nowrap;min-height:var(--tap);padding:0 20px;border-radius:12px;font-weight:600;background:var(--s3);transition:all .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:#38424f}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:.88rem}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:.9rem;color:var(--mut);transition:all .2s}
+.seg button.on{background:var(--s3);color:var(--txt)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--mut);font-weight:500}
+input,select,textarea{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:var(--tap);width:100%;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
+textarea{resize:vertical;min-height:90px}
+.empty{text-align:center;padding:48px 20px;color:var(--mut);border:1px dashed var(--line);border-radius:var(--r)}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+
+/* Barres d'avancement */
+.bar{height:10px;border-radius:5px;background:var(--todo);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;transition:width .3s}
+.bar .ok{background:var(--ok)} .bar .wip{background:var(--wip)}
+.pct{font-family:var(--ft);font-size:2.1rem;font-weight:700;line-height:1}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.steps .bar{height:6px}
+.steps span{display:block;font-size:.72rem;color:var(--mut);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+
+/* Détail rame */
+.caisse{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.caisse-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--s2)}
+.bulk{display:grid;grid-template-columns:1fr repeat(4,52px);gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.75rem;color:var(--mut)}
+.bulk button{min-height:32px;border-radius:8px;font-size:.7rem;font-weight:600;border:1px dashed var(--line);color:var(--mut);transition:all .2s}
+.bulk button:hover{border-color:var(--ok);color:var(--ok)}
+.door{display:grid;grid-template-columns:1fr repeat(4,52px);gap:6px;padding:10px 20px;align-items:center;border-bottom:1px solid var(--line)}
+.door:last-child{border-bottom:0}
+.door .lib{min-height:var(--tap);text-align:left;font-size:.92rem;display:flex;flex-direction:column;justify-content:center}
+.door .lib small{color:var(--mut);font-size:.75rem}
+.chip{height:var(--tap);border-radius:10px;font-weight:700;font-size:.78rem;background:var(--todo);color:var(--mut);transition:all .15s}
+.chip:active{transform:scale(.94)}
+.chip.en_cours{background:var(--wip);color:var(--acc-ink)}
+.chip.fait{background:var(--ok);color:#06180f}
+.chip.na{background:repeating-linear-gradient(45deg,var(--s2) 0 6px,var(--s3) 6px 12px);color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--mut)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* Messages */
+.chat{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.msg{max-width:82%;padding:12px 16px;border-radius:16px;background:var(--s2);align-self:flex-start;word-wrap:break-word;white-space:pre-wrap;position:relative}
+.msg.me{align-self:flex-end;background:#3a3016;border:1px solid #5b4914}
+.msg .m{font-size:.75rem;color:var(--mut);margin-bottom:4px;display:flex;gap:8px;align-items:center}
+.msg .m .badge{font-size:.62rem;padding:1px 6px}
+.msg .del{font-size:.72rem;color:var(--mut);text-decoration:underline;margin-left:auto}
+.composer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:15;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px}
+.composer-in{max-width:720px;margin:0 auto;display:flex;gap:10px}
+.composer textarea{min-height:var(--tap);height:var(--tap);resize:none;padding-top:12px}
+.lock{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:#2a2412;border:1px solid #5b4914;font-size:.88rem;margin-bottom:20px}
+.lock svg{flex:none;width:20px;height:20px;stroke:var(--acc);fill:none;stroke-width:2}
+.daysep{align-self:center;font-size:.75rem;color:var(--mut);padding:8px 0}
+
+/* Anomalies */
+.tag{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:6px}
+.tag.anomalie{background:#3a1d19;color:#f08a7a}
+.tag.piece{background:#1b2c3a;color:#7cb7e8}
+.tag.resolue{background:#16301f;color:#6fd3a0}
+
+/* Feuille modale */
+.sheet-bg{position:fixed;inset:0;background:rgba(5,7,9,.65);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--s1);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:28px 24px;padding-bottom:max(28px,env(safe-area-inset-bottom));animation:up .25s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:640px){.sheet-bg{align-items:center}.sheet{border-radius:20px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--s3);border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:60;font-size:.9rem;animation:up .2s;max-width:90vw}
+.toast.err{border-color:var(--bad)}
+
+/* Connexion */
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-box{width:100%;max-width:400px}
+.auth .logo{width:56px;height:56px;border-radius:14px;margin-bottom:24px}
+.auth .logo svg{width:32px;height:32px}
+</style>
+</head>
+<body>
+
+<!-- ===== Écran de connexion ===== -->
+<section id="vAuth" class="auth hidden">
+  <div class="auth-box">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1d1606" stroke-width="2.2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9.5 12h.01M14.5 12h.01"/></svg></div>
+    <h1>Équipe Porte</h1>
+    <p class="mut" style="margin:8px 0 28px">Avancement des rames et messages de l'équipe.</p>
+    <div class="seg" style="margin-bottom:20px"><button id="tLogin" class="on">Connexion</button><button id="tSignup">Créer un compte</button></div>
+    <form id="fAuth" class="stack">
+      <div id="signupFields" class="stack hidden">
+        <label class="f">Prénom<input id="aPrenom" autocomplete="given-name" maxlength="60"></label>
+        <label class="f">Nom<input id="aNom" autocomplete="family-name" maxlength="60"></label>
+        <label class="f">N° de CP<input id="aCp" maxlength="10" autocapitalize="characters" placeholder="ex. 8512345A" style="text-transform:uppercase"></label>
+      </div>
+      <label class="f">E-mail<input id="aEmail" type="email" autocomplete="email" required></label>
+      <label class="f">Mot de passe<input id="aPass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="btn pri" id="aBtn" type="submit">Se connecter</button>
+      <p id="aMsg" class="small mut"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ===== Compte en attente ===== -->
+<section id="vWait" class="auth hidden">
+  <div class="auth-box">
+    <h2>Compte en attente</h2>
+    <p class="mut" style="margin:12px 0 24px">Ton compte est créé. L'ADPX ou le DPX doit le valider avant que tu puisses voir l'avancement et les messages.</p>
+    <div class="row"><button class="btn pri" id="wRefresh">Vérifier</button><button class="btn" data-logout>Se déconnecter</button></div>
+  </div>
+</section>
+
+<!-- ===== Application ===== -->
+<div id="vApp" class="hidden">
+  <header class="top">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1d1606" stroke-width="2.4"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18"/></svg></div>
+    <div class="t">Équipe Porte</div>
+    <div class="who"><button id="meBtn" class="row" style="gap:8px" title="Mon profil"><span id="meName"></span><span id="meRole" class="badge"></span></button><button class="btn sm" data-logout title="Se déconnecter">Sortir</button></div>
+  </header>
+  <main id="view"></main>
+  <div id="composer" class="composer hidden"><div class="composer-in"><textarea id="cText" maxlength="2000" placeholder="Écrire un message…" rows="1"></textarea><button class="btn pri" id="cSend">Envoyer</button></div></div>
+  <nav class="nav"><div class="nav-in" id="nav"></div></nav>
+</div>
+
+<script>
+/* =====================================================================
+   RÉGLAGES : colle ici l'URL et la clé publique de ton projet Supabase
+   ===================================================================== */
+const SUPABASE_URL = "https://kbhtlfevwmojzchejfay.supabase.co";
+const SUPABASE_KEY = "sb_publishable_t6HJbJzxYge22tRhN7dhYw_O_fegYk1";
+
+function ecranConfig(titre, texte){
+  document.body.innerHTML = "";
+  const box = document.createElement("div"); box.className = "auth";
+  const in_ = document.createElement("div"); in_.className = "auth-box";
+  const h = document.createElement("h2"); h.textContent = titre;
+  const p = document.createElement("p"); p.className = "mut"; p.style.marginTop = "12px"; p.textContent = texte;
+  in_.append(h, p); box.append(in_); document.body.append(box);
+}
+let sb;
+try {
+  if (typeof supabase === "undefined") throw new Error("lib");
+  if (!/^https:\/\/.+\.supabase\.co\/?$/.test(SUPABASE_URL) || SUPABASE_KEY.startsWith("COLLE")) throw new Error("config");
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch (e) {
+  if (e.message === "lib") ecranConfig("Connexion impossible", "La bibliothèque Supabase n'a pas pu se charger. Vérifie ta connexion internet, puis recharge la page.");
+  else ecranConfig("Appli pas encore configurée", "Il manque l'adresse et la clé du projet Supabase en haut du fichier (SUPABASE_URL et SUPABASE_KEY). Une fois le projet Supabase créé, elles seront remplies et la page de connexion apparaîtra.");
+  throw new Error("Équipe Porte : configuration manquante");
+}
+
+/* ---------- Outils ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "style") e.style.cssText = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()){ if (k == null || k === false) continue; e.append(k.nodeType ? k : document.createTextNode(String(k))); }
+  return e;
+}
+const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.innerHTML = d; return s; };
+function toast(t, err){ const e = h("div",{class:"toast"+(err?" err":""),text:t}); document.body.append(e); setTimeout(()=>e.remove(), 3200); }
+const fmtH = d => new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+const fmtD = d => new Date(d).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+const fmtDH = d => fmtD(d)+" "+fmtH(d);
+const fmtCourt = d => new Date(d).toDateString() === new Date().toDateString() ? fmtH(d) : fmtD(d);
+function sheet(build){
+  const bg = h("div",{class:"sheet-bg"}); const box = h("div",{class:"sheet"});
+  const close = () => bg.remove();
+  bg.addEventListener("click", e => { if (e.target === bg) close(); });
+  bg.append(box); build(box, close); document.body.append(bg);
+  const f = box.querySelector("input,select,textarea"); if (f) setTimeout(()=>f.focus(), 50);
+  return close;
+}
+
+const ETAPES = [["demontage","Dém","Démontage"],["remontage","Rem","Remontage"],["reglages","Rég","Réglages"],["essais","Ess","Essais"]];
+const CYCLE = {a_faire:"en_cours", en_cours:"fait", fait:"a_faire", na:"a_faire"};
+const ETAT = {a_faire:"À faire", en_cours:"En cours", fait:"Fait", na:"Non concerné"};
+const ROLE = {en_attente:"En attente", agent:"Agent", adpx:"ADPX", dpx:"DPX"};
+const CAISSES = {"2N NG":[3,4,5], "AGC":[3,4], "Duplex":[8], "Autre":[1,2,3,4,5,6,7,8,9,10,11,12]};
+
+/* ---------- État ---------- */
+const S = { me:null, profils:{}, cp:{}, rames:[], portes:[], anomalies:[], equipe:[], chef:[],
+  tab:"suivi", rameId:null, filtreRame:"en_cours", filtreAno:"ouverte", fil:null };
+const estChef = () => S.me && (S.me.role === "adpx" || S.me.role === "dpx");
+const nom = id => { const p = S.profils[id]; return p ? ((p.prenom+" "+p.nom).trim() || "Sans nom") : "Ancien membre"; };
+
+/* Messages lus (sur cet appareil) */
+const lu = {
+  get:k => { try { return localStorage.getItem("lu_"+k) || "1970"; } catch(e){ return lu.mem[k] || "1970"; } },
+  set:(k,v) => { try { localStorage.setItem("lu_"+k, v); } catch(e){ lu.mem[k] = v; } },
+  mem:{}
+};
+
+/* Formulaires : on n'utilise jamais l'envoi natif du navigateur (bloqué dans certains aperçus).
+   Un clic sur un bouton "submit" ou Entrée dans un champ déclenche directement le gestionnaire. */
+function lancerEnvoi(form){ form.dispatchEvent(new Event("submit",{ cancelable:true })); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[type=submit]");
+  if (b && b.form && !b.disabled){ e.preventDefault(); lancerEnvoi(b.form); }
+}, true);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const t = e.target;
+  if (t.tagName === "INPUT" && t.form){ e.preventDefault(); const b = t.form.querySelector("button[type=submit]"); if (b && !b.disabled) lancerEnvoi(t.form); }
+}, true);
+
+/* Confirmation maison (window.confirm est bloqué dans certains aperçus) */
+function demander(texte, oui = "Confirmer"){
+  return new Promise(res => {
+    let fini = false;
+    const close = sheet((b, fermer) => {
+      b.append(h("div",{class:"stack"}, h("h2",{text:texte}),
+        h("div",{class:"row"},
+          h("button",{class:"btn danger",onclick:() => { fini = true; fermer(); res(true); }}, oui),
+          h("button",{class:"btn",onclick:() => { fini = true; fermer(); res(false); }}, "Annuler"))));
+    });
+    const obs = new MutationObserver(() => { if (!document.contains(b0)) { obs.disconnect(); if (!fini) res(false); } });
+    const b0 = document.body.lastElementChild; obs.observe(document.body, { childList:true });
+  });
+}
+
+/* ---------- Authentification ---------- */
+let modeSignup = false;
+$("#tLogin").onclick = () => setMode(false);
+$("#tSignup").onclick = () => setMode(true);
+function setMode(s){
+  modeSignup = s;
+  $("#tLogin").classList.toggle("on", !s); $("#tSignup").classList.toggle("on", s);
+  $("#signupFields").classList.toggle("hidden", !s);
+  $("#aBtn").textContent = s ? "Créer mon compte" : "Se connecter";
+  $("#aPass").autocomplete = s ? "new-password" : "current-password";
+  $("#aMsg").textContent = s ? "Ton compte devra être validé par l'ADPX ou le DPX." : "";
+}
+$("#fAuth").onsubmit = async e => {
+  e.preventDefault();
+  const email = $("#aEmail").value.trim(), password = $("#aPass").value;
+  if (!email || !password){ $("#aMsg").textContent = "Indique ton e-mail et ton mot de passe."; return; }
+  if (password.length < 8){ $("#aMsg").textContent = "Mot de passe trop court (8 caractères minimum)."; return; }
+  $("#aBtn").disabled = true; $("#aMsg").textContent = "…";
+  let r;
+  try {
+  if (modeSignup){
+    const prenom = $("#aPrenom").value.trim(), nomv = $("#aNom").value.trim(), cp = cpPropre($("#aCp").value);
+    if (!prenom || !nomv){ $("#aMsg").textContent = "Indique ton prénom et ton nom."; return; }
+    if (!CP_OK.test(cp)){ $("#aMsg").textContent = "N° de CP invalide (5 à 10 chiffres ou lettres, ex. 8512345A)."; return; }
+    r = await sb.auth.signUp({ email, password, options:{ data:{ prenom, nom:nomv, cp } } });
+    if (!r.error && !r.data.session) $("#aMsg").textContent = "Compte créé. Ouvre le lien reçu par e-mail pour le confirmer, puis connecte-toi.";
+  } else {
+    r = await sb.auth.signInWithPassword({ email, password });
+  }
+  if (r.error) $("#aMsg").textContent = traduire(r.error.message);
+  } catch (err) { $("#aMsg").textContent = traduire(err && err.message); }
+  finally { $("#aBtn").disabled = false; }
+};
+const CP_OK = /^[0-9A-Z]{5,10}$/;
+const cpPropre = v => v.toUpperCase().replace(/[^0-9A-Z]/g, "");
+function traduire(m){
+  m = String(m || "");
+  if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)) return "Impossible de joindre le serveur. Ouvre l'appli dans Chrome (pas dans l'aperçu de Claude) et vérifie ta connexion.";
+  if (/Database error saving new user/i.test(m)) return "Ce n° de CP est déjà utilisé par un autre compte.";
+  if (/profils_cp_unique|duplicate key/i.test(m)) return "Ce n° de CP est déjà utilisé par un autre compte.";
+  if (/Invalid login/i.test(m)) return "E-mail ou mot de passe incorrect.";
+  if (/already registered/i.test(m)) return "Un compte existe déjà avec cet e-mail.";
+  if (/at least/i.test(m)) return "Mot de passe trop court (8 caractères minimum).";
+  if (/not confirmed/i.test(m)) return "Confirme d'abord ton e-mail (lien reçu par mail).";
+  if (/rate limit/i.test(m)) return "Trop de tentatives, réessaie dans quelques minutes.";
+  return m;
+}
+document.addEventListener("click", async e => { if (e.target.closest("[data-logout]")) { await sb.auth.signOut(); location.reload(); } });
+$("#wRefresh").onclick = () => demarrer();
+
+sb.auth.onAuthStateChange((ev, session) => {
+  // setTimeout : ne jamais attendre une requête Supabase dans ce rappel (blocage connu)
+  if (ev === "SIGNED_IN" || ev === "INITIAL_SESSION") setTimeout(() => session ? demarrer() : montrer("vAuth"), 0);
+  if (ev === "SIGNED_OUT") montrer("vAuth");
+});
+function montrer(id){ for (const v of ["vAuth","vWait","vApp"]) $("#"+v).classList.toggle("hidden", v !== id); }
+
+let demarre = false, enCours = null;
+function demarrer(){ if (!enCours) enCours = _demarrer().finally(() => enCours = null); return enCours; }
+async function _demarrer(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if (!user) return montrer("vAuth");
+  const { data:p, error } = await sb.from("profils").select("id,prenom,nom,role").eq("id", user.id).single();
+  if (error || !p) { toast("Profil introuvable : "+traduire(error?.message), true); return montrer("vAuth"); }
+  S.me = p;
+  await chCp();
+  if (p.role === "en_attente") return montrer("vWait");
+  montrer("vApp");
+  $("#meName").textContent = p.prenom;
+  $("#meRole").textContent = ROLE[p.role]; $("#meRole").classList.toggle("chef", estChef());
+  if (demarre) return render();
+  demarre = true;
+  await Promise.all([chProfils(), chRames(), chAnomalies(), chEquipe(), chChef()]);
+  ecouter();
+  render();
+}
+
+/* ---------- Chargement des données ---------- */
+async function chProfils(){ const { data } = await sb.from("profils").select("id,prenom,nom,role"); S.profils = Object.fromEntries((data||[]).map(p => [p.id,p])); }
+async function chRames(){
+  const { data, error } = await sb.from("rames").select("*").order("created_at",{ascending:false}).limit(200);
+  if (error) return toast(traduire(error.message), true);
+  S.rames = data;
+  const ids = data.map(r => r.id);
+  S.portes = [];
+  for (let i = 0; i < ids.length; i += 60){
+    const { data:pp } = await sb.from("portes").select("*").in("rame_id", ids.slice(i,i+60)).order("caisse").order("ordre");
+    S.portes.push(...(pp||[]));
+  }
+}
+async function chCp(){ const { data } = await sb.rpc("voir_cp"); S.cp = Object.fromEntries((data||[]).map(x => [x.id, x.cp])); }
+async function chAnomalies(){ const { data } = await sb.from("anomalies").select("*").order("created_at",{ascending:false}).limit(300); S.anomalies = data||[]; }
+async function chEquipe(){ const { data } = await sb.from("messages_equipe").select("*").order("created_at",{ascending:false}).limit(200); S.equipe = (data||[]).reverse(); }
+async function chChef(){ const { data } = await sb.from("messages_chef").select("*").order("created_at",{ascending:true}).limit(2000); S.chef = data||[]; }
+
+/* Temps réel : on recharge la table concernée quand quelqu'un modifie quelque chose */
+const enAttente = {};
+function plusTard(cle, fn){ clearTimeout(enAttente[cle]); enAttente[cle] = setTimeout(async () => { await fn(); renderDoux(); }, 300); }
+function ecouter(){
+  sb.channel("equipe-porte")
+    .on("postgres_changes",{event:"*",schema:"public",table:"portes"}, pl => {
+      if (pl.eventType === "UPDATE"){ const i = S.portes.findIndex(p => p.id === pl.new.id); if (i >= 0){ S.portes[i] = pl.new; return renderDoux(); } }
+      plusTard("rames", chRames);
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"rames"}, () => plusTard("rames", chRames))
+    .on("postgres_changes",{event:"*",schema:"public",table:"anomalies"}, () => plusTard("ano", chAnomalies))
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages_equipe"}, () => plusTard("eq", async () => { await chProfils(); await chEquipe(); }))
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages_chef"}, () => plusTard("chef", async () => { await chProfils(); await chChef(); }))
+    .subscribe();
+  setInterval(() => { Promise.all([chProfils(), chCp()]).then(renderDoux); }, 120000);
+}
+/* Ne redessine pas pendant que l'utilisateur tape dans un champ de l'écran */
+function renderDoux(){ const a = document.activeElement; if (a && $("#view").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return renderNav(); render(); }
+
+/* ---------- Calcul d'avancement ---------- */
+function stats(portes){
+  const s = { total:0, fait:0, cours:0, par:{} };
+  for (const [k] of ETAPES) s.par[k] = { total:0, fait:0, cours:0 };
+  for (const p of portes) for (const [k] of ETAPES){
+    if (p[k] === "na") continue;
+    s.total++; s.par[k].total++;
+    if (p[k] === "fait"){ s.fait++; s.par[k].fait++; }
+    if (p[k] === "en_cours"){ s.cours++; s.par[k].cours++; }
+  }
+  s.pct = s.total ? Math.round(100*s.fait/s.total) : 0;
+  return s;
+}
+function barre(fait, cours, total){
+  const b = h("div",{class:"bar"});
+  if (total){ b.append(h("i",{class:"ok",style:`width:${100*fait/total}%`}), h("i",{class:"wip",style:`width:${100*cours/total}%`})); }
+  return b;
+}
+
+/* ---------- Navigation ---------- */
+const ICONES = {
+  suivi:'<path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/>',
+  ano:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+  equipe:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>',
+  chef:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  membres:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M17 11l2 2 4-4"/>'
+};
+function nonLus(){
+  const moi = S.me.id;
+  const eq = S.equipe.filter(m => m.auteur !== moi && m.created_at > lu.get("equipe")).length;
+  let ch = 0;
+  if (estChef()){ for (const m of S.chef) if (m.auteur !== moi && m.created_at > lu.get("chef_"+m.fil)) ch++; }
+  else ch = S.chef.filter(m => m.auteur !== moi && m.created_at > lu.get("chef_"+moi)).length;
+  const att = estChef() ? Object.values(S.profils).filter(p => p.role === "en_attente").length : 0;
+  return { equipe:eq, chef:ch, membres:att, ano:S.anomalies.filter(a => a.statut === "ouverte").length };
+}
+function renderNav(){
+  const n = nonLus(), nav = $("#nav"); nav.innerHTML = "";
+  const tabs = [["suivi","Avancement"],["ano","Anomalies"],["equipe","Équipe"],["chef", estChef() ? "Privé" : "Au chef"]];
+  if (estChef()) tabs.push(["membres","Membres"]);
+  for (const [k,l] of tabs){
+    const b = h("button",{class:S.tab === k ? "on" : "", onclick:() => { S.tab = k; S.rameId = null; S.fil = null; render(); scrollTo(0,0); if (k === "membres") chCp().then(renderDoux); }}, svg(ICONES[k]), l);
+    const c = n[k]; if (c && k !== "ano") b.append(h("span",{class:"dot",text:c > 99 ? "99+" : c}));
+    nav.append(b);
+  }
+}
+function render(){
+  renderNav();
+  const v = $("#view"); v.innerHTML = "";
+  $("#composer").classList.add("hidden");
+  if (S.tab === "suivi") S.rameId ? vueRame(v) : vueRames(v);
+  if (S.tab === "ano") vueAnomalies(v);
+  if (S.tab === "equipe") vueEquipe(v);
+  if (S.tab === "chef") vueChef(v);
+  if (S.tab === "membres" && estChef()) vueMembres(v);
+}
+
+/* ---------- Vue : liste des rames ---------- */
+function vueRames(v){
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:"Avancement"}), h("p",{class:"mut",text:"Démontage, remontage, réglages et essais, porte par porte."})),
+    h("button",{class:"btn pri",onclick:nouvelleRame}, "+ Rame")));
+  const seg = h("div",{class:"seg",style:"margin-bottom:20px"});
+  for (const [k,l] of [["en_cours","En cours"],["terminee","Terminées"]])
+    seg.append(h("button",{class:S.filtreRame === k ? "on" : "",onclick:() => { S.filtreRame = k; render(); }}, l+" ("+S.rames.filter(r => r.statut === k).length+")"));
+  v.append(seg);
+  const liste = S.rames.filter(r => r.statut === S.filtreRame);
+  if (!liste.length) return v.append(h("div",{class:"empty",text:S.filtreRame === "en_cours" ? "Aucune rame en cours. Ajoute-en une avec « + Rame »." : "Aucune rame terminée."}));
+  const st = h("div",{class:"stack"});
+  for (const r of liste){
+    const pp = S.portes.filter(p => p.rame_id === r.id), s = stats(pp);
+    const ano = S.anomalies.filter(a => a.rame_id === r.id && a.statut === "ouverte").length;
+    const steps = h("div",{class:"steps"});
+    for (const [k,,l] of ETAPES) steps.append(h("div",{}, h("span",{text:`${l} ${s.par[k].fait}/${s.par[k].total}`}), barre(s.par[k].fait, s.par[k].cours, s.par[k].total)));
+    st.append(h("button",{class:"card",onclick:() => { S.rameId = r.id; render(); scrollTo(0,0); }},
+      h("div",{class:"row between"},
+        h("div",{}, h("h3",{text:r.materiel+" · "+r.numero}), h("div",{class:"small mut",text:`${r.nb_caisses} caisses · ${pp.length} portes`+(ano ? ` · ${ano} anomalie${ano>1?"s":""} ouverte${ano>1?"s":""}` : "")})),
+        h("div",{class:"pct",text:s.pct+"%"})),
+      h("div",{style:"margin-top:14px"}, barre(s.fait, s.cours, s.total)), steps));
+  }
+  v.append(st);
+}
+
+function nouvelleRame(){
+  sheet((b, close) => {
+    const mat = h("select",{}, ...Object.keys(CAISSES).map(m => h("option",{value:m,text:m})));
+    const nb = h("select"); const ppc = h("input",{type:"number",min:1,max:8,value:2});
+    const ppcL = h("label",{class:"f hidden"}, "Portes par caisse", ppc);
+    const num = h("input",{maxlength:40,placeholder:"ex. Z55501"});
+    const maj = () => { nb.innerHTML = ""; for (const n of CAISSES[mat.value]) nb.append(h("option",{value:n,text:n+" caisses"})); ppcL.classList.toggle("hidden", mat.value !== "Autre"); };
+    mat.onchange = maj; maj();
+    const info = h("p",{class:"small mut",text:""});
+    const majInfo = () => { info.textContent = mat.value === "Duplex" ? "Caisses 1 et 8 (motrices) : 2 accès voyageurs + 2 accès COB. Autres caisses : 2 portes." : mat.value === "Autre" ? "" : "4 portes par caisse : 2 par côté."; };
+    mat.addEventListener("change", majInfo); majInfo();
+    const go = h("button",{class:"btn pri",type:"submit",text:"Créer la rame"});
+    b.append(h("form",{class:"stack",onsubmit:async e => {
+      e.preventDefault(); if (!num.value.trim()) return toast("Indique le numéro de la rame.", true);
+      go.disabled = true;
+      const { data, error } = await sb.rpc("creer_rame",{ p_materiel:mat.value, p_numero:num.value.trim(), p_nb_caisses:+nb.value, p_portes_par_caisse:+ppc.value||4 });
+      go.disabled = false;
+      if (error) return toast(traduire(error.message), true);
+      close(); await chRames(); S.rameId = data; render();
+    }}, h("h2",{text:"Nouvelle rame"}), h("label",{class:"f"},"Matériel",mat), h("label",{class:"f"},"Numéro de rame",num), h("label",{class:"f"},"Nombre de caisses",nb), ppcL, info,
+      h("div",{class:"row"}, go, h("button",{class:"btn",type:"button",onclick:close,text:"Annuler"}))));
+  });
+}
+
+/* ---------- Vue : détail d'une rame ---------- */
+async function changerEtat(porte, etape, val){
+  const ancien = porte[etape]; porte[etape] = val; render();
+  const { error } = await sb.from("portes").update({ [etape]:val }).eq("id", porte.id);
+  if (error){ porte[etape] = ancien; render(); toast("Non enregistré : "+traduire(error.message), true); }
+}
+async function toutFait(rame, caisse, etape){
+  const cibles = S.portes.filter(p => p.rame_id === rame.id && p.caisse === caisse && p[etape] !== "na" && p[etape] !== "fait");
+  if (!cibles.length) return toast("Déjà tout fait pour cette caisse.");
+  const sauv = cibles.map(p => [p, p[etape]]); cibles.forEach(p => p[etape] = "fait"); render();
+  const { error } = await sb.from("portes").update({ [etape]:"fait" }).in("id", cibles.map(p => p.id));
+  if (error){ sauv.forEach(([p,a]) => p[etape] = a); render(); toast(traduire(error.message), true); }
+}
+function vueRame(v){
+  const r = S.rames.find(x => x.id === S.rameId);
+  if (!r){ S.rameId = null; return vueRames(v); }
+  const pp = S.portes.filter(p => p.rame_id === r.id), s = stats(pp);
+  v.append(h("button",{class:"btn sm",style:"margin-bottom:20px",onclick:() => { S.rameId = null; render(); }}, "← Toutes les rames"));
+  v.append(h("div",{class:"head"}, h("div",{}, h("p",{class:"mut small",text:r.materiel+" · "+r.nb_caisses+" caisses"}), h("h1",{text:r.numero})), h("div",{class:"pct",style:"font-size:3rem",text:s.pct+"%"})));
+  v.append(barre(s.fait, s.cours, s.total));
+  v.append(h("div",{class:"legend",style:"margin:16px 0 8px"}, ...[["var(--todo)","À faire"],["var(--wip)","En cours"],["var(--ok)","Fait"]].map(([c,l]) => h("span",{}, h("b",{style:"background:"+c}), l)), h("span",{text:"Touche une case pour changer l'état · touche le nom de la porte pour plus d'options"})));
+  if (r.notes) v.append(h("div",{class:"card small",style:"margin-top:16px;white-space:pre-wrap",text:r.notes}));
+
+  const st = h("div",{class:"stack",style:"margin-top:20px"});
+  for (let c = 1; c <= r.nb_caisses; c++){
+    const dc = pp.filter(p => p.caisse === c), sc = stats(dc);
+    const bloc = h("div",{class:"caisse"},
+      h("div",{class:"caisse-h"}, h("h3",{text:"Caisse "+c}), h("span",{class:"small mut",text:sc.pct+"% · "+dc.length+" portes"})),
+      h("div",{class:"bulk"}, h("span",{text:"Tout « fait » →"}), ...ETAPES.map(([k,c2,l]) => h("button",{title:l+" : tout marquer fait pour la caisse "+c,onclick:() => toutFait(r,c,k)}, c2))));
+    for (const p of dc){
+      const ano = S.anomalies.filter(a => a.porte_id === p.id && a.statut === "ouverte").length;
+      bloc.append(h("div",{class:"door"},
+        h("button",{class:"lib",onclick:() => detailPorte(r,p)}, h("span",{text:p.libelle+(ano ? "  ⚠" : "")}), h("small",{text:p.commentaire ? p.commentaire : (p.maj_par ? nom(p.maj_par)+" · "+fmtCourt(p.maj_le) : "")})),
+        ...ETAPES.map(([k,c2,l]) => h("button",{class:"chip "+p[k],title:l+" : "+ETAT[p[k]],"aria-label":p.libelle+", "+l+" : "+ETAT[p[k]],onclick:() => changerEtat(p,k,CYCLE[p[k]])}, p[k] === "na" ? "N/A" : c2))));
+    }
+    st.append(bloc);
+  }
+  v.append(st);
+
+  const acts = h("div",{class:"row",style:"margin-top:28px;flex-wrap:wrap"},
+    h("button",{class:"btn",onclick:() => nouvelleAnomalie(r.id)}, "Signaler une anomalie"),
+    h("button",{class:"btn",onclick:() => notesRame(r)}, "Notes"),
+    h("button",{class:"btn",onclick:async () => {
+      const statut = r.statut === "en_cours" ? "terminee" : "en_cours";
+      const { error } = await sb.from("rames").update({ statut }).eq("id", r.id);
+      if (error) return toast(traduire(error.message), true);
+      r.statut = statut; toast(statut === "terminee" ? "Rame marquée terminée." : "Rame rouverte."); render();
+    }}, r.statut === "en_cours" ? "Marquer terminée" : "Rouvrir"));
+  if (estChef()) acts.append(h("button",{class:"btn danger",onclick:async () => {
+    if (!(await demander("Supprimer la rame "+r.numero+" et tout son suivi ?", "Supprimer"))) return;
+    const { error } = await sb.from("rames").delete().eq("id", r.id);
+    if (error) return toast(traduire(error.message), true);
+    S.rameId = null; await chRames(); render();
+  }}, "Supprimer"));
+  v.append(acts);
+}
+function notesRame(r){
+  sheet((b, close) => {
+    const t = h("textarea",{maxlength:2000}); t.value = r.notes || "";
+    b.append(h("div",{class:"stack"}, h("h2",{text:"Notes · "+r.numero}), t, h("div",{class:"row"},
+      h("button",{class:"btn pri",onclick:async () => { const { error } = await sb.from("rames").update({ notes:t.value }).eq("id", r.id); if (error) return toast(traduire(error.message), true); r.notes = t.value; close(); render(); }}, "Enregistrer"),
+      h("button",{class:"btn",onclick:close}, "Annuler"))));
+  });
+}
+function detailPorte(r, p){
+  sheet((b, close) => {
+    const sel = {};
+    const champs = ETAPES.map(([k,,l]) => { sel[k] = h("select",{}, ...Object.entries(ETAT).map(([v,t]) => h("option",{value:v,text:t,selected:p[k] === v}))); return h("label",{class:"f"}, l, sel[k]); });
+    const com = h("textarea",{maxlength:500,placeholder:"Commentaire (réglage, remarque…)"}); com.value = p.commentaire || "";
+    b.append(h("div",{class:"stack"},
+      h("div",{}, h("p",{class:"small mut",text:r.materiel+" "+r.numero+" · Caisse "+p.caisse}), h("h2",{text:p.libelle}),
+        p.maj_par ? h("p",{class:"small mut",text:"Dernière modif : "+nom(p.maj_par)+", "+fmtDH(p.maj_le)}) : null),
+      h("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:12px"}, ...champs),
+      h("label",{class:"f"},"Commentaire",com),
+      h("div",{class:"row",style:"flex-wrap:wrap"},
+        h("button",{class:"btn pri",onclick:async () => {
+          const maj = { commentaire:com.value.trim() }; for (const [k] of ETAPES) maj[k] = sel[k].value;
+          const { data, error } = await sb.from("portes").update(maj).eq("id", p.id).select().single();
+          if (error) return toast(traduire(error.message), true);
+          Object.assign(p, data); close(); render();
+        }}, "Enregistrer"),
+        h("button",{class:"btn",onclick:() => { close(); nouvelleAnomalie(r.id, p.id); }}, "Signaler une anomalie"),
+        h("button",{class:"btn",onclick:close}, "Fermer"))));
+  });
+}
+
+/* ---------- Vue : anomalies ---------- */
+function libRame(id){ const r = S.rames.find(x => x.id === id); return r ? r.materiel+" "+r.numero : "Rame supprimée"; }
+function libPorte(id){ const p = S.portes.find(x => x.id === id); return p ? "Caisse "+p.caisse+" · "+p.libelle : ""; }
+function vueAnomalies(v){
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:"Anomalies"}), h("p",{class:"mut",text:"Défauts constatés et pièces manquantes."})),
+    h("button",{class:"btn pri",onclick:() => nouvelleAnomalie()}, "+ Signaler")));
+  const seg = h("div",{class:"seg",style:"margin-bottom:20px"});
+  for (const [k,l] of [["ouverte","Ouvertes"],["resolue","Résolues"]])
+    seg.append(h("button",{class:S.filtreAno === k ? "on" : "",onclick:() => { S.filtreAno = k; render(); }}, l+" ("+S.anomalies.filter(a => a.statut === k).length+")"));
+  v.append(seg);
+  const liste = S.anomalies.filter(a => a.statut === S.filtreAno);
+  if (!liste.length) return v.append(h("div",{class:"empty",text:S.filtreAno === "ouverte" ? "Aucune anomalie ouverte." : "Aucune anomalie résolue."}));
+  const st = h("div",{class:"stack"});
+  for (const a of liste){
+    st.append(h("div",{class:"card"},
+      h("div",{class:"row between",style:"margin-bottom:10px"}, h("span",{class:"tag "+a.genre,text:a.genre === "piece" ? "Pièce manquante" : "Anomalie"}), h("span",{class:"small mut",text:fmtDH(a.created_at)})),
+      h("h3",{text:libRame(a.rame_id)}), a.porte_id ? h("div",{class:"small mut",text:libPorte(a.porte_id)}) : null,
+      h("p",{style:"margin-top:10px;white-space:pre-wrap",text:a.description}),
+      a.piece ? h("p",{class:"small",style:"margin-top:6px"}, h("span",{class:"mut",text:"Pièce : "}), a.piece) : null,
+      h("div",{class:"row between",style:"margin-top:14px;flex-wrap:wrap"},
+        h("span",{class:"small mut",text:"Par "+nom(a.cree_par)+(a.statut === "resolue" && a.resolue_par ? " · résolue par "+nom(a.resolue_par)+(a.resolue_le ? " le "+fmtDH(a.resolue_le) : "") : "")}),
+        h("div",{class:"row"},
+          (estChef() || a.cree_par === S.me.id) ? h("button",{class:"btn sm",onclick:async () => { if (!(await demander("Supprimer cette anomalie ?", "Supprimer"))) return; const { error } = await sb.from("anomalies").delete().eq("id", a.id); if (error) return toast(traduire(error.message), true); await chAnomalies(); render(); }}, "Supprimer") : null,
+          h("button",{class:"btn sm "+(a.statut === "ouverte" ? "pri" : ""),onclick:async () => {
+            const res = a.statut === "ouverte";
+            const { error } = await sb.from("anomalies").update(res ? { statut:"resolue", resolue_par:S.me.id, resolue_le:new Date().toISOString() } : { statut:"ouverte", resolue_par:null, resolue_le:null }).eq("id", a.id);
+            if (error) return toast(traduire(error.message), true); await chAnomalies(); render();
+          }}, a.statut === "ouverte" ? "Marquer résolue" : "Rouvrir")))));
+  }
+  v.append(st);
+}
+function nouvelleAnomalie(rameId, porteId){
+  const rames = S.rames.filter(r => r.statut === "en_cours" || r.id === rameId);
+  if (!rames.length) return toast("Ajoute d'abord une rame dans Avancement.", true);
+  sheet((b, close) => {
+    const rs = h("select",{}, ...rames.map(r => h("option",{value:r.id,text:r.materiel+" "+r.numero,selected:r.id === rameId})));
+    const ps = h("select");
+    const majP = () => { ps.innerHTML = ""; ps.append(h("option",{value:"",text:"Toute la rame / non précisé"})); for (const p of S.portes.filter(p => p.rame_id === rs.value)) ps.append(h("option",{value:p.id,text:"Caisse "+p.caisse+" · "+p.libelle,selected:p.id === porteId})); };
+    rs.onchange = majP; majP();
+    const g = h("select",{}, h("option",{value:"anomalie",text:"Anomalie / défaut"}), h("option",{value:"piece",text:"Pièce manquante"}));
+    const d = h("textarea",{maxlength:1000,placeholder:"Ce que tu as constaté"});
+    const pi = h("input",{maxlength:200,placeholder:"Référence ou nom de la pièce (facultatif)"});
+    const go = h("button",{class:"btn pri",type:"submit",text:"Enregistrer"});
+    b.append(h("form",{class:"stack",onsubmit:async e => {
+      e.preventDefault(); if (!d.value.trim()) return toast("Décris l'anomalie.", true);
+      go.disabled = true;
+      const { error } = await sb.from("anomalies").insert({ rame_id:rs.value, porte_id:ps.value || null, genre:g.value, description:d.value.trim(), piece:pi.value.trim(), cree_par:S.me.id });
+      go.disabled = false;
+      if (error) return toast(traduire(error.message), true);
+      close(); await chAnomalies(); toast("Anomalie enregistrée."); render();
+    }}, h("h2",{text:"Signaler"}), h("label",{class:"f"},"Rame",rs), h("label",{class:"f"},"Porte",ps), h("label",{class:"f"},"Type",g), h("label",{class:"f"},"Description",d), h("label",{class:"f"},"Pièce",pi),
+      h("div",{class:"row"}, go, h("button",{class:"btn",type:"button",onclick:close,text:"Annuler"}))));
+  });
+}
+
+/* ---------- Messages : outils communs ---------- */
+function fil(conteneur, messages, opts){
+  let jour = "";
+  for (const m of messages){
+    const j = new Date(m.created_at).toDateString();
+    if (j !== jour){ jour = j; conteneur.append(h("div",{class:"daysep",text:fmtD(m.created_at)})); }
+    const moi = m.auteur === S.me.id, p = S.profils[m.auteur];
+    const chef = p && (p.role === "adpx" || p.role === "dpx");
+    conteneur.append(h("div",{class:"msg"+(moi ? " me" : "")},
+      h("div",{class:"m"}, h("span",{text:moi ? "Moi" : nom(m.auteur)}), chef ? h("span",{class:"badge chef",text:ROLE[p.role]}) : null, h("span",{text:fmtH(m.created_at)}),
+        opts && opts.suppr && (moi || estChef()) ? h("button",{class:"del",onclick:() => opts.suppr(m)}, "suppr.") : null),
+      m.contenu));
+  }
+}
+function composer(envoyer){
+  const c = $("#composer"); c.classList.remove("hidden");
+  const t = $("#cText"), b = $("#cSend");
+  const go = async () => {
+    const txt = t.value.trim(); if (!txt) return;
+    b.disabled = true; const ok = await envoyer(txt); b.disabled = false;
+    if (ok){ t.value = ""; t.style.height = ""; }
+    t.focus();
+  };
+  b.onclick = go;
+  t.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 700){ e.preventDefault(); go(); } };
+  t.oninput = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160)+"px"; };
+}
+function enBas(){ requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight)); }
+
+/* ---------- Vue : messages d'équipe ---------- */
+function vueEquipe(v){
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:"Équipe"}), h("p",{class:"mut",text:"Visible par toute l'équipe Porte."}))));
+  const c = h("div",{class:"chat"});
+  if (!S.equipe.length) c.append(h("div",{class:"empty",text:"Aucun message pour l'instant."}));
+  fil(c, S.equipe, { suppr:async m => { if (!(await demander("Supprimer ce message ?", "Supprimer"))) return; const { error } = await sb.from("messages_equipe").delete().eq("id", m.id); if (error) return toast(traduire(error.message), true); await chEquipe(); render(); } });
+  v.append(c, h("div",{style:"height:90px"}));
+  if (S.equipe.length) lu.set("equipe", S.equipe[S.equipe.length-1].created_at);
+  renderNav();
+  composer(async txt => {
+    const { error } = await sb.from("messages_equipe").insert({ contenu:txt, auteur:S.me.id });
+    if (error){ toast(traduire(error.message), true); return false; }
+    await chEquipe(); render(); return true;
+  });
+  enBas();
+}
+
+/* ---------- Vue : messages privés au chef ---------- */
+function bandeau(texte){ return h("div",{class:"lock"}, svg(ICONES.chef), h("span",{text:texte})); }
+function vueChef(v){
+  if (!estChef()) return filChef(v, S.me.id);
+  if (S.fil) return filChef(v, S.fil);
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:"Messages privés"}), h("p",{class:"mut",text:"Chaque agent a son fil avec l'ADPX et le DPX."})),
+    h("button",{class:"btn",onclick:choisirAgent}, "+ Écrire")));
+  v.append(bandeau("Ces fils ne sont visibles que par l'agent concerné, l'ADPX et le DPX."));
+  const fils = {};
+  for (const m of S.chef) fils[m.fil] = m;
+  const ids = Object.keys(fils).sort((a,b) => fils[b].created_at.localeCompare(fils[a].created_at));
+  if (!ids.length) return v.append(h("div",{class:"empty",text:"Aucun message reçu."}));
+  const st = h("div",{class:"stack"});
+  for (const id of ids){
+    const m = fils[id], nl = S.chef.filter(x => x.fil === id && x.auteur !== S.me.id && x.created_at > lu.get("chef_"+id)).length;
+    st.append(h("button",{class:"card",onclick:() => { S.fil = id; render(); }},
+      h("div",{class:"row between"}, h("h3",{text:nom(id)}), h("span",{class:"small mut",text:fmtDH(m.created_at)})),
+      h("p",{class:"small mut",style:"margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",text:(m.auteur === S.me.id ? "Moi : " : m.auteur !== id ? nom(m.auteur)+" : " : "")+m.contenu}),
+      nl ? h("span",{class:"tag anomalie",style:"display:inline-block;margin-top:8px",text:nl+" nouveau"+(nl>1?"x":"")}) : null));
+  }
+  v.append(st);
+}
+function choisirAgent(){
+  sheet((b, close) => {
+    const agents = Object.values(S.profils).filter(p => p.role !== "en_attente" && p.id !== S.me.id).sort((a,b) => (a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+    const s = h("select",{}, ...agents.map(p => h("option",{value:p.id,text:nom(p.id)+" ("+ROLE[p.role]+")"})));
+    b.append(h("div",{class:"stack"}, h("h2",{text:"Écrire à un agent"}), h("label",{class:"f"},"Agent",s),
+      h("div",{class:"row"}, h("button",{class:"btn pri",onclick:() => { close(); S.fil = s.value; render(); }}, "Ouvrir le fil"), h("button",{class:"btn",onclick:close}, "Annuler"))));
+  });
+}
+function filChef(v, id){
+  const chef = estChef();
+  if (chef) v.append(h("button",{class:"btn sm",style:"margin-bottom:20px",onclick:() => { S.fil = null; render(); }}, "← Tous les fils"));
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:chef ? nom(id) : "Au chef"}), h("p",{class:"mut",text:chef ? "Fil privé de cet agent" : "Tes messages à l'ADPX et au DPX"}))));
+  v.append(bandeau(chef ? "Seuls cet agent, l'ADPX et le DPX voient ce fil." : "Personne d'autre que toi, l'ADPX et le DPX ne peut lire ces messages. Les autres agents ne les voient pas."));
+  const msgs = S.chef.filter(m => m.fil === id);
+  const c = h("div",{class:"chat"});
+  if (!msgs.length) c.append(h("div",{class:"empty",text:chef ? "Aucun message dans ce fil." : "Écris ton premier message à l'ADPX et au DPX."}));
+  fil(c, msgs);
+  v.append(c, h("div",{style:"height:90px"}));
+  if (msgs.length) lu.set("chef_"+id, msgs[msgs.length-1].created_at);
+  renderNav();
+  composer(async txt => {
+    const { error } = await sb.from("messages_chef").insert({ fil:id, auteur:S.me.id, contenu:txt });
+    if (error){ toast(traduire(error.message), true); return false; }
+    await chChef(); render(); return true;
+  });
+  enBas();
+}
+
+/* ---------- Mon profil ---------- */
+$("#meBtn").onclick = () => sheet((b, close) => {
+  const pr = h("input",{maxlength:60}); pr.value = S.me.prenom;
+  const no = h("input",{maxlength:60}); no.value = S.me.nom;
+  const cp = h("input",{maxlength:10,placeholder:"ex. 8512345A",style:"text-transform:uppercase",autocapitalize:"characters"}); cp.value = S.cp[S.me.id] || "";
+  const go = h("button",{class:"btn pri",type:"submit",text:"Enregistrer"});
+  b.append(h("form",{class:"stack",onsubmit:async e => {
+    e.preventDefault();
+    const v = cpPropre(cp.value);
+    if (!pr.value.trim() || !no.value.trim()) return toast("Prénom et nom obligatoires.", true);
+    if (!CP_OK.test(v)) return toast("N° de CP invalide (5 à 10 chiffres ou lettres).", true);
+    go.disabled = true;
+    const { error } = await sb.from("profils").update({ prenom:pr.value.trim(), nom:no.value.trim(), cp:v }).eq("id", S.me.id);
+    go.disabled = false;
+    if (error) return toast(traduire(error.message), true);
+    S.me.prenom = pr.value.trim(); S.me.nom = no.value.trim(); S.cp[S.me.id] = v;
+    $("#meName").textContent = S.me.prenom; await chProfils(); close(); toast("Profil enregistré."); render();
+  }}, h("h2",{text:"Mon profil"}), h("p",{class:"small mut",text:"Ton n° de CP n'est visible que par toi, l'ADPX et le DPX."}),
+    h("label",{class:"f"},"Prénom",pr), h("label",{class:"f"},"Nom",no), h("label",{class:"f"},"N° de CP",cp),
+    h("div",{class:"row"}, go, h("button",{class:"btn",type:"button",onclick:close,text:"Annuler"}))));
+});
+
+/* ---------- Vue : membres (ADPX / DPX) ---------- */
+function vueMembres(v){
+  v.append(h("div",{class:"head"}, h("div",{}, h("h1",{text:"Membres"}), h("p",{class:"mut",text:"Valide les nouveaux comptes et attribue les rôles."}))));
+  const tous = Object.values(S.profils).sort((a,b) => (a.role === "en_attente" ? 0 : 1) - (b.role === "en_attente" ? 0 : 1) || (a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+  const st = h("div",{class:"stack"});
+  for (const p of tous){
+    const s = h("select",{style:"width:auto;min-width:120px;max-width:50%","aria-label":"Rôle de "+nom(p.id)}, ...Object.entries(ROLE).map(([k,l]) => h("option",{value:k,text:k === "en_attente" ? "En attente / bloqué" : l,selected:p.role === k})));
+    s.onchange = async () => {
+      if (p.id === S.me.id && !["adpx","dpx"].includes(s.value) && !(await demander("Tu vas perdre tes droits de chef. Continuer ?"))){ s.value = p.role; return; }
+      const { error } = await sb.rpc("changer_role",{ cible:p.id, nouveau:s.value });
+      if (error){ s.value = p.role; return toast(traduire(error.message), true); }
+      p.role = s.value; toast(nom(p.id)+" : "+ROLE[p.role]);
+      if (p.id === S.me.id) return location.reload();
+      render();
+    };
+    st.append(h("div",{class:"card row between",style:p.role === "en_attente" ? "border-color:var(--acc)" : ""},
+      h("div",{}, h("h3",{text:nom(p.id)}), h("div",{class:"small mut",text:(S.cp[p.id] ? "CP "+S.cp[p.id]+" · " : "CP non renseigné · ")+(p.role === "en_attente" ? "Demande d'accès" : ROLE[p.role])})),
+      p.role === "en_attente" ? h("button",{class:"btn sm pri",onclick:() => { s.value = "agent"; s.onchange(); }}, "Valider") : s));
+  }
+  v.append(st);
+}
+</script>
+</body>
+</html>
