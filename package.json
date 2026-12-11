@@ -1,0 +1,7 @@
+{
+  "name": "equipe-porte",
+  "private": true,
+  "scripts": {
+    "build": "echo \"Site statique : rien a construire\""
+  }
+}
